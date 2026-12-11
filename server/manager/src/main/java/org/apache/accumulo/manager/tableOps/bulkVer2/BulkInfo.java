@@ -35,7 +35,7 @@ import com.google.gson.annotations.JsonAdapter;
  * Package private class to hold all the information used for bulk import2
  */
 @JsonAdapter(BulkInfoSerializer.class)
-class BulkInfo implements Serializable {
+public class BulkInfo implements Serializable {
 
   public static class BulkInfoSerializer implements JsonSerializer<BulkInfo> {
 
@@ -69,7 +69,7 @@ class BulkInfo implements Serializable {
   byte[] firstSplit;
   byte[] lastSplit;
 
-  static BulkInfo create(TableId tableId, String sourceDir, boolean setTime,
+  public static BulkInfo create(TableId tableId, String sourceDir, boolean setTime,
       boolean useFilesInPlace) {
     BulkInfo info = new BulkInfo();
     info.tableId = tableId;

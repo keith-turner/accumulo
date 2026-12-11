@@ -59,6 +59,7 @@ import org.apache.accumulo.core.data.TableId;
 import org.apache.accumulo.core.dataImpl.KeyExtent;
 import org.apache.accumulo.core.fate.FateId;
 import org.apache.accumulo.core.fate.FateInstanceType;
+import org.apache.accumulo.core.metadata.ReferencedTabletFile;
 import org.apache.accumulo.core.metadata.StoredTabletFile;
 import org.apache.accumulo.core.metadata.schema.Ample;
 import org.apache.accumulo.core.metadata.schema.Ample.DataLevel;
@@ -76,6 +77,8 @@ import org.apache.accumulo.core.util.time.SteadyTime;
 import org.apache.accumulo.manager.merge.FindMergeableRangeTask.UnmergeableReason;
 import org.apache.accumulo.manager.tableOps.AbstractFateOperation;
 import org.apache.accumulo.manager.tableOps.FateEnv;
+import org.apache.accumulo.manager.tableOps.bulkVer2.BulkInfo;
+import org.apache.accumulo.manager.tableOps.bulkVer2.CleanUpBulkImport;
 import org.apache.accumulo.manager.tableOps.compact.CompactionDriver;
 import org.apache.accumulo.manager.tableOps.merge.DeleteRows;
 import org.apache.accumulo.manager.tableOps.merge.MergeInfo;
@@ -93,6 +96,7 @@ import org.apache.accumulo.test.LargeSplitRowIT;
 import org.apache.accumulo.test.ample.metadata.TestAmple;
 import org.apache.accumulo.test.ample.metadata.TestAmple.TestServerAmpleImpl;
 import org.apache.accumulo.test.harness.SharedMiniClusterBase;
+import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.io.Text;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -438,6 +442,63 @@ public class ManagerRepoIT_SimpleSuite extends SharedMiniClusterBase {
 
       // The tablet no longer needs to split so the unsplittable column should have been deleted
       assertNull(testAmple.readTablet(new KeyExtent(tableId, null, null)).getUnSplittable());
+    }
+  }
+
+  /**
+   * Bulk import clean up must not block a fate thread when a tablet has an operation id. It should
+   * report not ready from isReady() so the thread is free to run the operation holding the id.
+   */
+  @Test
+  public void testBulkCleanupDefersOnOperationId() throws Exception {
+    String[] tableNames = getUniqueNames(2);
+    String metadataTable = tableNames[0];
+    String userTable = tableNames[1];
+
+    try (ClientContext client =
+        (ClientContext) Accumulo.newClient().from(getClientProps()).build()) {
+      client.tableOperations().create(userTable,
+          new NewTableConfiguration().withSplits(Sets.newTreeSet(List.of(new Text("m")))));
+      TableId tableId = TableId.of(client.tableOperations().tableIdMap().get(userTable));
+
+      TestAmple.createMetadataTable(client, metadataTable);
+      TestServerAmpleImpl testAmple = (TestServerAmpleImpl) TestAmple
+          .create(getCluster().getServerContext(), Map.of(DataLevel.USER, metadataTable));
+      testAmple.createMetadataFromExisting(client, tableId);
+      FateEnv fateEnv = mockWithAmple(getCluster().getServerContext(), testAmple);
+
+      var bulkFateId = FateId.from(FateInstanceType.USER, UUID.randomUUID());
+      var splitFateId = FateId.from(FateInstanceType.USER, UUID.randomUUID());
+      var blocked = new KeyExtent(tableId, new Text("m"), null);
+      var free = new KeyExtent(tableId, null, new Text("m"));
+      var file = new ReferencedTabletFile(
+          new Path("hdfs://localhost:8020/accumulo/tables/" + tableId + "/b-0001/I0001.rf"));
+
+      // both tablets have load markers, one tablet also has a split operation id
+      try (TabletsMutator tm = testAmple.mutateTablets()) {
+        // metadata constraint requires the file be written with its load marker
+        var dfv = new DataFileValue(0, 0);
+        tm.mutateTablet(blocked).putFile(file, dfv).putBulkFile(file, bulkFateId)
+            .putOperation(TabletOperationId.from(TabletOperationType.SPLITTING, splitFateId))
+            .mutate();
+        tm.mutateTablet(free).putFile(file, dfv).putBulkFile(file, bulkFateId).mutate();
+      }
+
+      var cleanup = new CleanUpBulkImport(BulkInfo.create(tableId, "/src", false, false));
+
+      // must return instead of retrying forever, and should keep reporting not ready
+      assertTrue(cleanup.isReady(bulkFateId, fateEnv) > 0);
+      assertTrue(cleanup.isReady(bulkFateId, fateEnv) > 0);
+      assertEquals(Set.of(bulkFateId),
+          Set.copyOf(testAmple.readTablet(blocked).getLoaded().values()));
+      assertTrue(testAmple.readTablet(free).getLoaded().isEmpty());
+
+      // once the split is done the clean up can complete
+      try (TabletsMutator tm = testAmple.mutateTablets()) {
+        tm.mutateTablet(blocked).deleteOperation().mutate();
+      }
+      assertEquals(0, cleanup.isReady(bulkFateId, fateEnv));
+      assertTrue(testAmple.readTablet(blocked).getLoaded().isEmpty());
     }
   }
 
