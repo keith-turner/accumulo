@@ -646,12 +646,14 @@ public class VolumeManagerImpl implements VolumeManager {
     }).map((String opt) -> new Path(opt)).findFirst().orElse(null);
   }
 
+  // TODO do not really need to pass in the options set
   @Override
   public String choose(org.apache.accumulo.core.spi.fs.VolumeChooserEnvironment env,
       Set<String> options) {
     final String choice;
     choice = chooser.choose(env, options);
-    if (!options.contains(choice)) {
+    // TODO not using options set for this check
+    if (findVolume(new Path(choice)) == null) {
       String msg = "The configured volume chooser, '" + chooser.getClass()
           + "', or one of its delegates returned a volume not in the set of options provided";
       throw new IllegalStateException(msg);

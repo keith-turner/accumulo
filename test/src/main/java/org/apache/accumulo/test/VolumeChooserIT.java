@@ -37,7 +37,9 @@ import org.apache.accumulo.core.client.Accumulo;
 import org.apache.accumulo.core.client.AccumuloClient;
 import org.apache.accumulo.core.client.BatchWriter;
 import org.apache.accumulo.core.client.Scanner;
+import org.apache.accumulo.core.client.admin.CompactionConfig;
 import org.apache.accumulo.core.client.admin.NewTableConfiguration;
+import org.apache.accumulo.core.clientImpl.ClientContext;
 import org.apache.accumulo.core.conf.Property;
 import org.apache.accumulo.core.data.Key;
 import org.apache.accumulo.core.data.Mutation;
@@ -47,6 +49,7 @@ import org.apache.accumulo.core.metadata.StoredTabletFile;
 import org.apache.accumulo.core.metadata.schema.TabletMetadata.ColumnType;
 import org.apache.accumulo.core.security.Authorizations;
 import org.apache.accumulo.core.spi.fs.DelegatingChooser;
+import org.apache.accumulo.core.spi.fs.PartitioningVolumeChooser;
 import org.apache.accumulo.core.spi.fs.PreferredVolumeChooser;
 import org.apache.accumulo.core.spi.fs.RandomVolumeChooser;
 import org.apache.accumulo.core.spi.fs.VolumeChooserEnvironment.Scope;
@@ -311,6 +314,57 @@ public class VolumeChooserIT extends ConfigurableMacBase {
       allLogs.stream().map(wal -> wal.path().toString()).forEach(path -> {
         assertTrue(path.startsWith(volume), () -> path + " did not contain " + volume);
       });
+    }
+  }
+
+  @Test
+  public void testParitioningVolumeChooser() throws Exception{
+
+    String namespace = "ns_" + getUniqueNames(1)[0];
+    String tableName = namespace + "." + testName();
+
+    try (AccumuloClient client = Accumulo.newClient().from(getClientProperties()).build()) {
+      client.namespaceOperations().create(namespace);
+      client.namespaceOperations().setProperty(namespace, PERTABLE_CHOOSER_PROP,
+              PartitioningVolumeChooser.class.getName());
+
+      client.instanceOperations().setProperty("general.custom."+PartitioningVolumeChooser.RADIX_PROP, "2");
+      client.instanceOperations().setProperty("general.custom."+PartitioningVolumeChooser.NUMERALS_PROP, "10");
+
+      client.tableOperations().create(tableName);
+
+      for(int i =0; i<10;i++){
+        try(var writer = client.createBatchWriter(tableName)){
+          Mutation m = new Mutation("i"+i);
+          m.put("","","");
+          writer.addMutation(m);
+        }
+        client.tableOperations().flush(tableName, null, null, true);
+      }
+
+      var ctx = (ClientContext)client;
+
+      try(var tablets = ctx.getAmple().readTablets().forTable(ctx.getTableId(tableName)).build()){
+        tablets.forEach(tm->{
+          tm.getFiles().forEach(f->{
+            System.out.println(f);
+          });
+        });
+      }
+
+      try(var scanner = client.createScanner(tableName)){
+        scanner.forEach((k,v)->System.out.println(k+" "+v));
+      }
+
+      client.tableOperations().compact(tableName, new CompactionConfig().setWait(true));
+
+      try(var tablets = ctx.getAmple().readTablets().forTable(ctx.getTableId(tableName)).build()){
+        tablets.forEach(tm->{
+          tm.getFiles().forEach(f->{
+            System.out.println(f);
+          });
+        });
+      }
     }
   }
 }
