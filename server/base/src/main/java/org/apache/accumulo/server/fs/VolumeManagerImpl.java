@@ -646,9 +646,11 @@ public class VolumeManagerImpl implements VolumeManager {
     }).map((String opt) -> new Path(opt)).findFirst().orElse(null);
   }
 
+  public record VolumeChoice(String volume, String subvolume){}
+
   // TODO do not really need to pass in the options set
   @Override
-  public String choose(org.apache.accumulo.core.spi.fs.VolumeChooserEnvironment env,
+  public VolumeChoice choose(org.apache.accumulo.core.spi.fs.VolumeChooserEnvironment env,
       Set<String> options) {
     final String choice;
     choice = chooser.choose(env, options);

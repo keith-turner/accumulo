@@ -28,6 +28,10 @@ import org.apache.hadoop.fs.Path;
 public interface Volume {
 
   /**
+   * @return  the fully qualified volume path
+   */
+  Path getPath();
+  /**
    * A {@link FileSystem} that Accumulo will use
    */
   FileSystem getFileSystem();
