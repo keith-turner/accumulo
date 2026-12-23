@@ -63,7 +63,7 @@ public final class VolumeImpl implements Volume {
 
   @Override
   public Path getPath() {
-    return null;
+    return path;
   }
 
   @Override
