@@ -60,11 +60,10 @@ public class TabletNameGenerator {
           + Path.SEPARATOR + dirName;
     } else {
       dirUri = choice.volume() + Constants.SUB_VOLS_DIR + choice.subvolume();
-      filename = filename+"-"+extent.tableId();
+      filename = filename + "-" + extent.tableId();
     }
     dirCreator.accept(dirUri);
-    return new ReferencedTabletFile(
-        new Path(dirUri + "/" + filename + "." + extension));
+    return new ReferencedTabletFile(new Path(dirUri + "/" + filename + "." + extension));
   }
 
   public static ReferencedTabletFile getNextDataFilenameForMajc(boolean propagateDeletes,

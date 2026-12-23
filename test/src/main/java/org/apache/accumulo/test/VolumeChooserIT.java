@@ -49,8 +49,8 @@ import org.apache.accumulo.core.metadata.StoredTabletFile;
 import org.apache.accumulo.core.metadata.schema.TabletMetadata.ColumnType;
 import org.apache.accumulo.core.security.Authorizations;
 import org.apache.accumulo.core.spi.fs.DelegatingChooser;
-import org.apache.accumulo.core.spi.fs.PartitioningVolumeChooser;
 import org.apache.accumulo.core.spi.fs.PreferredVolumeChooser;
+import org.apache.accumulo.core.spi.fs.RandomSubvolumeChooser;
 import org.apache.accumulo.core.spi.fs.RandomVolumeChooser;
 import org.apache.accumulo.core.spi.fs.VolumeChooserEnvironment.Scope;
 import org.apache.accumulo.miniclusterImpl.MiniAccumuloConfigImpl;
@@ -326,12 +326,10 @@ public class VolumeChooserIT extends ConfigurableMacBase {
     try (AccumuloClient client = Accumulo.newClient().from(getClientProperties()).build()) {
       client.namespaceOperations().create(namespace);
       client.namespaceOperations().setProperty(namespace, PERTABLE_CHOOSER_PROP,
-          PartitioningVolumeChooser.class.getName());
+          RandomSubvolumeChooser.class.getName());
 
-      client.instanceOperations()
-          .setProperty("general.custom." + PartitioningVolumeChooser.RADIX_PROP, "2");
-      client.instanceOperations()
-          .setProperty("general.custom." + PartitioningVolumeChooser.NUMERALS_PROP, "10");
+      client.instanceOperations().setProperty(RandomSubvolumeChooser.RADIX_PROP, "2");
+      client.instanceOperations().setProperty(RandomSubvolumeChooser.NUMERALS_PROP, "10");
 
       client.tableOperations().create(tableName);
 

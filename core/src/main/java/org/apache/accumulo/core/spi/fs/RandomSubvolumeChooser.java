@@ -24,21 +24,38 @@ import java.util.Set;
 
 import com.google.common.base.Preconditions;
 
-public class PartitioningVolumeChooser extends RandomVolumeChooser {
+/**
+ * Chooses a random volume then creates a subvolume constructed from a random number with a
+ * specified radix and length by setting the following properties. See {@link VolumeChooser} for an
+ * overview of subvolumes.
+ *
+ * <ul>
+ * <li>{@value RADIX_PROP} set this to a number in the range [2,36]</li>
+ * <li>{@value NUMERALS_PROP} set this to a number greater than zero, this the length of the
+ * number.</li>
+ * </ul>
+ *
+ * @since 4.0.0
+ */
+public class RandomSubvolumeChooser extends RandomVolumeChooser {
 
-  public static final String RADIX_PROP = "volume.chooser.random.suffix.radix";
-  public static final String NUMERALS_PROP = "volume.chooser.random.suffix.numerals";
+  public static final String RADIX_PROP = "general.custom.volume.chooser.partitioning.radix";
+  public static final String NUMERALS_PROP = "general.custom.volume.chooser.partitioning.numerals";
 
   @Override
   public String choose(VolumeChooserEnvironment env, Set<String> options) {
+
+    if (env.getChooserScope() != VolumeChooserEnvironment.Scope.TABLE) {
+      return super.choose(env, options);
+    }
 
     var random = RANDOM.get();
 
     var conf = env.getServiceEnv().getConfiguration();
 
     String suffix = null;
-    String radixStr = conf.getCustom(RADIX_PROP);
-    String numeralsStr = conf.getCustom(NUMERALS_PROP);
+    String radixStr = conf.get(RADIX_PROP);
+    String numeralsStr = conf.get(NUMERALS_PROP);
 
     if (radixStr != null && numeralsStr != null) {
       int radix = Integer.parseInt(radixStr);

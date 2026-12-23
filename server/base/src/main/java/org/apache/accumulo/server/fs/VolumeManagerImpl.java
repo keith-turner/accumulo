@@ -55,6 +55,7 @@ import org.apache.accumulo.core.conf.Property;
 import org.apache.accumulo.core.fate.FateId;
 import org.apache.accumulo.core.file.FileOperations;
 import org.apache.accumulo.core.spi.fs.VolumeChooser;
+import org.apache.accumulo.core.spi.fs.VolumeChooserEnvironment;
 import org.apache.accumulo.core.util.Pair;
 import org.apache.accumulo.core.util.cache.Caches;
 import org.apache.accumulo.core.util.cache.Caches.CacheName;
@@ -661,6 +662,10 @@ public class VolumeManagerImpl implements VolumeManager {
       var subVolume = path.toString().substring(strPath.length());
       Preconditions.checkState(subVolume.startsWith("/"), "Subvolume does not start with / : %s",
           subVolume);
+      Preconditions.checkState(env.getChooserScope() == VolumeChooserEnvironment.Scope.TABLE,
+          "Subvolumes are only supported for scope %s not scope %s",
+          VolumeChooserEnvironment.Scope.TABLE, env.getChooserScope());
+
       return new VolumeChoice(strPath, subVolume);
     } else {
       String msg = "The configured volume chooser, '" + chooser.getClass()

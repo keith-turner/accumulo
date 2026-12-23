@@ -32,18 +32,18 @@ import org.apache.hadoop.io.Text;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class PartitioningVolumeChooserTest {
+public class RandomSubvolumeChooserTest {
 
   private ServiceEnvironment serviceEnv;
   private ServiceEnvironment.Configuration tableConf;
   private ServiceEnvironment.Configuration systemConf;
-  private PartitioningVolumeChooser chooser;
+  private RandomSubvolumeChooser chooser;
 
   @BeforeEach
   public void before() {
     serviceEnv = createStrictMock(ServiceEnvironment.class);
 
-    chooser = new PartitioningVolumeChooser();
+    chooser = new RandomSubvolumeChooser();
 
     tableConf = createStrictMock(ServiceEnvironment.Configuration.class);
     systemConf = createStrictMock(ServiceEnvironment.Configuration.class);
