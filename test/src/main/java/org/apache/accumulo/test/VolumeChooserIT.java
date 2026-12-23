@@ -318,7 +318,7 @@ public class VolumeChooserIT extends ConfigurableMacBase {
   }
 
   @Test
-  public void testParitioningVolumeChooser() throws Exception{
+  public void testParitioningVolumeChooser() throws Exception {
 
     String namespace = "ns_" + getUniqueNames(1)[0];
     String tableName = namespace + "." + testName();
@@ -326,41 +326,43 @@ public class VolumeChooserIT extends ConfigurableMacBase {
     try (AccumuloClient client = Accumulo.newClient().from(getClientProperties()).build()) {
       client.namespaceOperations().create(namespace);
       client.namespaceOperations().setProperty(namespace, PERTABLE_CHOOSER_PROP,
-              PartitioningVolumeChooser.class.getName());
+          PartitioningVolumeChooser.class.getName());
 
-      client.instanceOperations().setProperty("general.custom."+PartitioningVolumeChooser.RADIX_PROP, "2");
-      client.instanceOperations().setProperty("general.custom."+PartitioningVolumeChooser.NUMERALS_PROP, "10");
+      client.instanceOperations()
+          .setProperty("general.custom." + PartitioningVolumeChooser.RADIX_PROP, "2");
+      client.instanceOperations()
+          .setProperty("general.custom." + PartitioningVolumeChooser.NUMERALS_PROP, "10");
 
       client.tableOperations().create(tableName);
 
-      for(int i =0; i<10;i++){
-        try(var writer = client.createBatchWriter(tableName)){
-          Mutation m = new Mutation("i"+i);
-          m.put("","","");
+      for (int i = 0; i < 10; i++) {
+        try (var writer = client.createBatchWriter(tableName)) {
+          Mutation m = new Mutation("i" + i);
+          m.put("", "", "");
           writer.addMutation(m);
         }
         client.tableOperations().flush(tableName, null, null, true);
       }
 
-      var ctx = (ClientContext)client;
+      var ctx = (ClientContext) client;
 
-      try(var tablets = ctx.getAmple().readTablets().forTable(ctx.getTableId(tableName)).build()){
-        tablets.forEach(tm->{
-          tm.getFiles().forEach(f->{
+      try (var tablets = ctx.getAmple().readTablets().forTable(ctx.getTableId(tableName)).build()) {
+        tablets.forEach(tm -> {
+          tm.getFiles().forEach(f -> {
             System.out.println(f);
           });
         });
       }
 
-      try(var scanner = client.createScanner(tableName)){
-        scanner.forEach((k,v)->System.out.println(k+" "+v));
+      try (var scanner = client.createScanner(tableName)) {
+        scanner.forEach((k, v) -> System.out.println(k + " " + v));
       }
 
       client.tableOperations().compact(tableName, new CompactionConfig().setWait(true));
 
-      try(var tablets = ctx.getAmple().readTablets().forTable(ctx.getTableId(tableName)).build()){
-        tablets.forEach(tm->{
-          tm.getFiles().forEach(f->{
+      try (var tablets = ctx.getAmple().readTablets().forTable(ctx.getTableId(tableName)).build()) {
+        tablets.forEach(tm -> {
+          tm.getFiles().forEach(f -> {
             System.out.println(f);
           });
         });

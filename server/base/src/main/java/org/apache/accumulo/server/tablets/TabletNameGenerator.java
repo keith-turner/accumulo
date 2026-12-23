@@ -50,8 +50,14 @@ public class TabletNameGenerator {
       Consumer<String> dirCreator) {
     VolumeChooserEnvironment chooserEnv =
         new VolumeChooserEnvironmentImpl(extent.tableId(), extent.endRow(), context);
-    String dirUri = context.getVolumeManager().choose(chooserEnv, context.getBaseUris())
-        + Constants.HDFS_TABLES_DIR + Path.SEPARATOR + extent.tableId() + Path.SEPARATOR + dirName;
+    var choice = context.getVolumeManager().choose(chooserEnv, context.getBaseUris());
+    String dirUri;
+    if (choice.subvolume().isEmpty()) {
+      dirUri = choice + Constants.HDFS_TABLES_DIR + Path.SEPARATOR + extent.tableId()
+          + Path.SEPARATOR + dirName;
+    } else {
+      dirUri = choice.volume() + Constants.SUB_VOLS_DIR + choice.subvolume();
+    }
     dirCreator.accept(dirUri);
     return dirUri;
   }

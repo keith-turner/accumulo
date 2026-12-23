@@ -646,21 +646,27 @@ public class VolumeManagerImpl implements VolumeManager {
     }).map((String opt) -> new Path(opt)).findFirst().orElse(null);
   }
 
-  public record VolumeChoice(String volume, String subvolume){}
-
-  // TODO do not really need to pass in the options set
   @Override
   public VolumeChoice choose(org.apache.accumulo.core.spi.fs.VolumeChooserEnvironment env,
       Set<String> options) {
-    final String choice;
-    choice = chooser.choose(env, options);
-    // TODO not using options set for this check
-    if (findVolume(new Path(choice)) == null) {
+    final String choice = chooser.choose(env, options);
+
+    var path = new Path(choice);
+    Volume volume;
+    if (options.contains(choice)) {
+      return new VolumeChoice(choice, "");
+    } else if ((volume = findVolume(path)) != null) {
+      var strPath = volume.getPath().toString();
+      Preconditions.checkState(!strPath.endsWith("/"), "Volume path ends with slash : %s", strPath);
+      var subVolume = path.toString().substring(strPath.length());
+      Preconditions.checkState(subVolume.startsWith("/"), "Subvolume does not start with / : %s",
+          subVolume);
+      return new VolumeChoice(strPath, subVolume);
+    } else {
       String msg = "The configured volume chooser, '" + chooser.getClass()
           + "', or one of its delegates returned a volume not in the set of options provided";
       throw new IllegalStateException(msg);
     }
-    return choice;
   }
 
   @Override
