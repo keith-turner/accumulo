@@ -37,10 +37,10 @@ import com.google.common.base.Preconditions;
  *
  * @since 4.0.0
  */
-public class RandomSubvolumeChooser extends RandomVolumeChooser {
+public class RandomSubvolumeChooser extends PreferredVolumeChooser {
 
-  public static final String RADIX_PROP = "general.custom.volume.chooser.partitioning.radix";
-  public static final String NUMERALS_PROP = "general.custom.volume.chooser.partitioning.numerals";
+  public static final String RADIX_PROP = "general.custom.volume.chooser.subvolume.radix";
+  public static final String NUMERALS_PROP = "general.custom.volume.chooser.subvolume.numerals";
 
   @Override
   public String choose(VolumeChooserEnvironment env, Set<String> options) {

@@ -73,16 +73,23 @@ public class VolumeManagerImplTest {
     final String vol2 = "hdfs://127.0.0.1/accumulo/vol2/";
     final String vol3 = "hdfs://10.0.0.1/accumulo";
     final String vol4 = "hdfs://10.0.0.2//data//accumulo//";
+    final String vol5 = "hdfs://10.0.0.2/data/acc";
+
+    // TODO saw bug, need to reproduce in test and then fix
+    // Caused by: java.lang.IllegalStateException: s3a://XXX/accumulo/0001011100 not contained by s3a://XXX/accumulo/000
+    //    at com.google.common.base.Preconditions.checkState(Preconditions.java:889)
+    //    at org.apache.accumulo.server.fs.VolumeManagerImpl.findVolume(VolumeManagerImpl.java:407)
+    //    at org.apache.accumulo.server.fs.VolumeManagerImpl.choose(VolumeManagerImpl.java:659)
 
     ConfigurationCopy conf = new ConfigurationCopy();
-    conf.set(Property.INSTANCE_VOLUMES, String.join(",", vol1, vol2, vol3, vol4));
+    conf.set(Property.INSTANCE_VOLUMES, String.join(",", vol1, vol2, vol3, vol4, vol5));
     conf.set(Property.GENERAL_VOLUME_CHOOSER, Property.GENERAL_VOLUME_CHOOSER.getDefaultValue());
 
     var vm = (VolumeManagerImpl) VolumeManagerImpl.get(conf, hadoopConf);
 
     assertEquals(new Path(vol1).toString(), new Path(vm.getFirst().toString()).toString());
 
-    for (var vol : List.of(vol1, vol2, vol3, vol4)) {
+    for (var vol : List.of(vol1, vol2, vol3, vol4, vol5)) {
       var volPath = new Path(vol);
       assertEquals(volPath, new Path(vm.findVolume(volPath).toString()));
       var tabletFile = new Path(vol + "/tables/10/t-9000/F00002.rf");

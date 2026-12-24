@@ -668,6 +668,8 @@ public class VolumeManagerImpl implements VolumeManager {
 
       return new VolumeChoice(strPath, subVolume);
     } else {
+      log.debug("choice:{}", choice);
+      log.debug("volumesByName:{}", volumesByName);
       String msg = "The configured volume chooser, '" + chooser.getClass()
           + "', or one of its delegates returned a volume not in the set of options provided";
       throw new IllegalStateException(msg);
